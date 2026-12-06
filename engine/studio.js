@@ -127,6 +127,13 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
 
   function renderThemePanels(container) {
     const st = getState();
+    const appearanceSelect = (key, label, options) =>
+      `<label style="display:grid;gap:4px;font-size:12px;">${label}
+        <select data-agy-appearance="${key}" style="background:#20232d;color:#f4f4f5;border:1px solid #545664;border-radius:6px;padding:5px;">
+          ${options.map(([value, name]) => `<option value="${escapeHtml(value)}" ${st[key] === value ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
+        </select>
+      </label>`;
+    const presetOptions = light => THEME_KEYS.filter(name => Boolean(THEMES[name].isLight) === light).map(name => [name, name]);
     const mainTheme = THEMES[st.themeName] || THEMES[DEFAULT_THEME_KEY];
     const effUserAv = st.userAvatar === 'none' ? '' : (st.userAvatar || mainTheme.userAvatar || '');
     const effAgentAv = st.agentAvatar === 'none' ? '' : (st.agentAvatar || mainTheme.agentAvatar || '');
@@ -350,9 +357,46 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
           </div>
         </div>
 
+        <section style="margin:14px 0;padding:14px;border:1px solid rgba(255,255,255,0.18);border-radius:10px;">
+          <h3 style="margin:0 0 10px;font-size:14px;">Tampilan Percakapan</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;">
+            ${appearanceSelect('responseSurface', 'Latar jawaban', [['card','Kartu'],['soft','Lembut'],['clear','Transparan']])}
+            ${appearanceSelect('chatFont', 'Font jawaban', [['default','Bawaan'],['sans','Sans-serif sistem'],['serif','Georgia']])}
+            ${appearanceSelect('codeFont', 'Font kode', [['default','Bawaan'],['consolas','Consolas'],['cascadia','Cascadia Code']])}
+            ${appearanceSelect('lightPreset', 'Preset terang', presetOptions(true))}
+            ${appearanceSelect('darkPreset', 'Preset gelap', presetOptions(false))}
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;">
+            <label><input type="checkbox" data-agy-appearance="followSystem" ${st.followSystem ? 'checked' : ''}> Ikuti tema sistem</label>
+            <button id="agy-next-preset" type="button" style="border:1px solid currentColor;border-radius:6px;padding:2px 8px;">Preset berikutnya →</button>
+          </div>
+          <div id="agy-current-preset" aria-live="polite" style="margin-top:6px;font-size:12px;"></div>
+        </section>
         <div id="agy-presets-section"></div>
       </div>
     `;
+
+    const presetStatus = container.querySelector('#agy-current-preset');
+    const updatePresetStatus = () => {
+      presetStatus.textContent = document.getElementById('antigravity-custom-theme-active')?.dataset.activePreset || getState().themeName;
+    };
+    updatePresetStatus();
+    container.querySelectorAll('[data-agy-appearance]').forEach(control => {
+      control.addEventListener('change', () => {
+        applyTheme({ [control.dataset.agyAppearance]: control.type === 'checkbox' ? control.checked : control.value });
+        updatePresetStatus();
+      });
+    });
+    container.querySelector('#agy-next-preset').addEventListener('click', () => {
+      const current = document.getElementById('antigravity-custom-theme-active')?.dataset.activePreset || getState().themeName;
+      const name = THEME_KEYS[(THEME_KEYS.indexOf(current) + 1) % THEME_KEYS.length];
+      const video = Boolean(THEMES[name].wallpaperVideo);
+      applyTheme({
+        themeName: name, bubbleName: name, wpEnabled: true,
+        wpMode: video ? 'video' : 'image', customWp: '', customVideo: ''
+      });
+      renderThemePanels(container);
+    });
 
     function updateInputPreviews(bName) {
       const activeTh = THEMES[bName] || THEMES[DEFAULT_THEME_KEY];
@@ -780,7 +824,7 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
             throw new Error('Konfigurasi harus berupa objek JSON');
           }
           const allowed = {};
-          const keys = ['themeName', 'bubbleName', 'inputStyle', 'dimming', 'wpEnabled', 'wpMode', 'customWp', 'customVideo', 'savedImages', 'savedVideos', 'taskVoices', 'taskVoiceEnabled', 'taskVoiceVol', 'customGreetings', 'userAvatar', 'agentAvatar', 'glassBlur', 'avatarSize', 'avatarRadius', 'bootIntro', 'sketchReveal', 'tawaGreeting'];
+          const keys = ['themeName', 'bubbleName', 'inputStyle', 'dimming', 'wpEnabled', 'wpMode', 'customWp', 'customVideo', 'savedImages', 'savedVideos', 'taskVoices', 'taskVoiceEnabled', 'taskVoiceVol', 'customGreetings', 'userAvatar', 'agentAvatar', 'glassBlur', 'avatarSize', 'avatarRadius', 'bootIntro', 'sketchReveal', 'tawaGreeting', 'responseSurface', 'followSystem', 'lightPreset', 'darkPreset', 'chatFont', 'codeFont'];
           keys.forEach((k) => {
             if (parsed[k] !== undefined) allowed[k] = parsed[k];
           });
@@ -816,6 +860,8 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
       const defTh = THEMES[DEFAULT_THEME_KEY] || {};
       const defMode = defTh.wallpaperVideo ? 'video' : 'image';
       applyTheme({
+        responseSurface: 'soft', followSystem: false, chatFont: 'default', codeFont: 'default',
+        lightPreset: 'Kyoto Matcha Light', darkPreset: 'Midnight Obsidian',
         themeName: DEFAULT_THEME_KEY,
         bubbleName: DEFAULT_THEME_KEY,
         inputStyle: 'sync',
@@ -1151,6 +1197,7 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
           });
 
           updateInputPreviews(name);
+          updatePresetStatus();
           renderPresetsSection();
         });
       });

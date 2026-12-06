@@ -45,6 +45,30 @@
     return promise;
   }
 
+  const APPEARANCE_STORAGE = 'agy_appearance_v1';
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const appearanceDefaults = {
+    responseSurface: 'soft', followSystem: false, lightPreset: 'Kyoto Matcha Light',
+    darkPreset: 'Midnight Obsidian', chatFont: 'default', codeFont: 'default'
+  };
+  const chatFonts = { sans: 'system-ui, sans-serif', serif: 'Georgia, serif' };
+  const codeFonts = { consolas: 'Consolas, monospace', cascadia: '"Cascadia Code", Consolas, monospace' };
+
+  function normalizeAppearance(state) {
+    const choices = { ...appearanceDefaults };
+    if (['card', 'soft', 'clear'].includes(state.responseSurface)) choices.responseSurface = state.responseSurface;
+    choices.followSystem = state.followSystem === true;
+    if (Object.hasOwn(THEMES, state.lightPreset) && THEMES[state.lightPreset].isLight) choices.lightPreset = state.lightPreset;
+    if (Object.hasOwn(THEMES, state.darkPreset) && !THEMES[state.darkPreset].isLight) choices.darkPreset = state.darkPreset;
+    if (Object.hasOwn(chatFonts, state.chatFont)) choices.chatFont = state.chatFont;
+    if (Object.hasOwn(codeFonts, state.codeFont)) choices.codeFont = state.codeFont;
+    return choices;
+  }
+
+  function visiblePreset(state) {
+    return state.followSystem ? (systemDark.matches ? state.darkPreset : state.lightPreset) : state.themeName;
+  }
+
   const STORAGE_THEME = 'agy_theme_v3';
   const STORAGE_BUBBLE = 'agy_bubble_v3';
   const STORAGE_INPUT = 'agy_input_v3';
@@ -377,7 +401,10 @@
     const tawaGreeting = localStorage.getItem(STORAGE_TAWA_GREETING) !== null
       ? localStorage.getItem(STORAGE_TAWA_GREETING) !== 'false'
       : (init.tawaGreeting !== undefined ? init.tawaGreeting : true);
+    let savedAppearance = {};
+    try { savedAppearance = JSON.parse(localStorage.getItem(APPEARANCE_STORAGE)) || {}; } catch {}
     const cached = {
+      ...normalizeAppearance({ ...init, ...savedAppearance }),
       themeName, bubbleName, inputStyle, dimming, wpEnabled, wpMode,
       customWp, customVideo, savedImages, savedVideos,
       taskVoices, taskVoiceEnabled, taskVoiceVol, customGreetings,
@@ -669,7 +696,7 @@
     const videoEl = document.getElementById('agy-live-bg-video');
     if (!layer || !mediaWrap || !canvas) return;
 
-    const isVideoMode = st.wpMode === 'video';
+    const isVideoMode = (st.followSystem || st.wpMode === 'video');
     if (!st.wpEnabled) {
       canvas.width = 0;
       canvas.height = 0;
@@ -708,7 +735,7 @@
     if (shell) {
       const liveLayer = document.getElementById('agy-live-bg-layer');
       if (!liveLayer || liveLayer.tagName !== 'AGY-LIVE-BG' || liveLayer.parentElement !== shell) {
-        applyTheme();
+        applyTheme({}, { skipSave: true });
       }
     }
     const st = getState();
@@ -720,7 +747,7 @@
     }
     const vidEl = document.getElementById('agy-live-bg-video');
     const imgEl = document.getElementById('agy-live-bg-img');
-    const isVideoMode = st.wpMode === 'video' && Boolean(vidEl && vidEl.getAttribute('data-src'));
+    const isVideoMode = (st.followSystem || st.wpMode === 'video') && Boolean(vidEl && vidEl.getAttribute('data-src'));
     if (isVideoMode && vidEl && vidEl.readyState < 2) {
       let fired = false;
       const fire = () => {
@@ -973,10 +1000,14 @@
     if (!forceReplay && (!st.bootIntro || window.__AGY_BOOT_PLAYED__)) {
       return;
     }
-    window.__AGY_BOOT_PLAYED__ = true;
     loadLazyModule('boot')
-      .then((fn) => { if (typeof fn === 'function') fn(window.__AGY_INTERNAL__, forceReplay); })
+      .then((fn) => {
+        if (!forceReplay && (!getState().bootIntro || window.__AGY_BOOT_PLAYED__)) return;
+        if (typeof fn !== 'function') throw new Error('Boot module unavailable');
+        fn(window.__AGY_INTERNAL__, forceReplay);
+      })
       .catch(() => {
+        teardownBootOverlay();
         window.__AGY_BOOT_FINISHED__ = true;
         scheduleRevealWhenReady(true);
       });
@@ -1016,9 +1047,13 @@
   }
 
   function applyTheme(overrides = {}, opts = {}) {
-    const st = { ...getState(), ...overrides };
+    const next = { ...getState(), ...overrides };
+    if (overrides.themeName !== undefined && overrides.followSystem === undefined) next.followSystem = false;
+    const appearance = normalizeAppearance(next);
+    const st = { ...next, ...appearance };
     if (st.tawaGreeting) ensureGreetingFonts();
     try {
+      localStorage.setItem(APPEARANCE_STORAGE, JSON.stringify(appearance));
       localStorage.setItem(STORAGE_THEME, st.themeName);
       localStorage.setItem(STORAGE_BUBBLE, st.bubbleName);
       localStorage.setItem(STORAGE_INPUT, st.inputStyle);
@@ -1080,11 +1115,12 @@
       persistThemeConfig(st, Boolean(opts.debounceSave));
     }
 
-    const mainTheme = THEMES[st.themeName] || THEMES[DEFAULT_THEME_KEY];
-    const bubbleTheme = THEMES[st.bubbleName] || mainTheme;
-    const wpUrl = toShortBlobUrl(resolveMediaUrl(st.customWp || mainTheme.wallpaper || ''));
-    const wpVideoUrl = resolveMediaUrl(st.customVideo || mainTheme.wallpaperVideo || '');
-    const isVideoMode = Boolean(st.wpEnabled && st.wpMode === 'video' && wpVideoUrl);
+    const displayedPreset = visiblePreset(st);
+    const mainTheme = THEMES[displayedPreset] || THEMES[DEFAULT_THEME_KEY];
+    const bubbleTheme = st.followSystem ? mainTheme : (THEMES[st.bubbleName] || mainTheme);
+    const wpUrl = toShortBlobUrl(resolveMediaUrl((!st.followSystem && st.customWp) || mainTheme.wallpaper || ''));
+    const wpVideoUrl = resolveMediaUrl((!st.followSystem && st.customVideo) || mainTheme.wallpaperVideo || '');
+    const isVideoMode = Boolean(st.wpEnabled && (st.followSystem || st.wpMode === 'video') && wpVideoUrl);
 
     let styleEl = document.getElementById('antigravity-custom-theme-active');
     if (!styleEl) {
@@ -1092,6 +1128,8 @@
       styleEl.id = 'antigravity-custom-theme-active';
       document.head.appendChild(styleEl);
     }
+
+    styleEl.dataset.activePreset = displayedPreset;
 
     const overlayAlpha = mainTheme.clearBackdrop
       ? Math.min(0.92, Math.max(0.0, ((st.dimming - 10) / 82) * 0.85))
@@ -1386,16 +1424,25 @@
     const aiCardCss = mainTheme.aiCardBg ? `
       /* Translucent reading card for AI responses (zero live backdrop-filter for max 120fps scroll) */
       .agy-shell [data-testid="agent-response"] {
-        background: ${mainTheme.aiCardBg} !important;
+        background: ${st.responseSurface === 'clear' ? 'transparent' :
+          st.responseSurface === 'soft' ? 'rgba(' + overlayRgb + ', 0.42)' : mainTheme.aiCardBg} !important;
+        text-shadow: ${st.responseSurface === 'clear' ? uiShadow : 'none'};
+        ${chatFonts[st.chatFont] ? 'font-family: ' + chatFonts[st.chatFont] + ' !important;' : ''}
         ${isLight ? `color: ${uiInk} !important;` : ''}
         backdrop-filter: none !important;
-        border: 1px solid ${mainTheme.aiCardBorder || (isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.1)')} !important;
+        border: ${st.responseSurface === 'clear' ? 'none' :
+          '1px solid ' + (mainTheme.aiCardBorder || 'rgba(127, 127, 127, 0.25)')} !important;
         border-radius: 14px !important;
         padding: 12px 16px !important;
-        box-shadow: ${isLight ? '0 4px 14px rgba(15, 23, 42, 0.08)' : '0 4px 14px rgba(0, 0, 0, 0.28)'} !important;
+        box-shadow: ${st.responseSurface === 'card' ? '0 4px 14px rgba(0, 0, 0, 0.22)' : 'none'} !important;
         box-sizing: border-box !important;
         overflow: hidden !important;
       }
+      .agy-shell [data-testid="agent-response"] :is(pre, .md-table-host) {
+        background: ${preCodeBg} !important;
+        text-shadow: none;
+      }
+      ${codeFonts[st.codeFont] ? '.agy-shell [data-testid="agent-response"] :is(pre, code), .agy-shell [data-side-panel-body] :is(pre, code) { font-family: ' + codeFonts[st.codeFont] + ' !important; }' : ''}
       .agy-shell [data-testid="agent-response"] .md-table-bleed,
       .agy-shell [data-testid="agent-response"] .md-table-host {
         width: 100% !important;
@@ -1501,7 +1548,13 @@
         background: ${mainTheme.aiCardBg || `rgba(${overlayRgb}, 0.72)`} !important;
         ${isLight ? `color: ${uiInk} !important;` : ''}
         backdrop-filter: none !important;
-        border-left: 1px solid ${mainTheme.aiCardBorder || (isLight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(255, 255, 255, 0.14)')} !important;
+        border-left: 1px solid ${mainTheme.borderColor} !important;
+        --vscode-diffEditor-insertedLineBackground: ${isLight ? '#377a331e' : '#82bd702d'};
+        --vscode-diffEditor-removedLineBackground: ${isLight ? '#b731401c' : '#e6748130'};
+        --vscode-diffEditor-insertedTextBackground: ${isLight ? '#377a3332' : '#82bd7046'};
+        --vscode-diffEditor-removedTextBackground: ${isLight ? '#b7314030' : '#e6748149'};
+        --editor-diff-inserted-line-background: var(--vscode-diffEditor-insertedLineBackground);
+        --editor-diff-removed-line-background: var(--vscode-diffEditor-removedLineBackground);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
       }
       body:not([data-has-browser-hole="true"]) .agy-shell [data-side-panel-body="true"]:not([data-has-browser-hole="true"]):not([data-agy-has-hole="1"]) pre {
@@ -1809,7 +1862,7 @@
 
   function syncTitleBarOverlay(stOverride) {
     const st = stOverride || getState();
-    const activeTh = THEMES[st.themeName] || THEMES[DEFAULT_THEME_KEY] || {};
+    const activeTh = THEMES[visiblePreset(st)] || THEMES[DEFAULT_THEME_KEY] || {};
     if (window.electronNative && typeof window.electronNative.setTitleBarOverlay === 'function') {
       try {
         window.electronNative.setTitleBarOverlay({
@@ -1922,7 +1975,7 @@
   window.__ANTIGRAVITY_OPEN_THEME_MODAL__ = openCustomThemeModal;
 
   function bootstrapEngineDom() {
-    applyTheme();
+    applyTheme({}, { skipSave: true });
     mountBootSequence(false);
   }
   if (document.body && document.head) {
@@ -2413,8 +2466,17 @@
       taskVoiceState.userCancelledAt = Date.now();
     }
   }, { capture: true, signal: window.__AGY_SCROLL_AC__.signal });
+  function syncSystemAppearance() {
+    const state = getState();
+    const activePreset = document.getElementById('antigravity-custom-theme-active')?.dataset.activePreset;
+    if (state.followSystem && activePreset !== visiblePreset(state)) applyTheme({}, { skipSave: true });
+  }
+  systemDark.addEventListener('change', syncSystemAppearance, { signal: window.__AGY_SCROLL_AC__.signal });
   window.addEventListener('load', () => scheduleTitleBarSync(), { signal: window.__AGY_SCROLL_AC__.signal });
-  window.addEventListener('focus', () => syncTitleBarOverlay(), { signal: window.__AGY_SCROLL_AC__.signal });
+  window.addEventListener('focus', () => {
+    syncSystemAppearance();
+    syncTitleBarOverlay();
+  }, { signal: window.__AGY_SCROLL_AC__.signal });
   document.addEventListener('visibilitychange', () => {
     const vid = document.getElementById('agy-live-bg-video');
     if (document.hidden) {
@@ -2424,11 +2486,12 @@
       }
       return;
     }
+    syncSystemAppearance();
     syncTitleBarOverlay();
     if (vid && vid.dataset.agyPausedByHidden === '1') {
       delete vid.dataset.agyPausedByHidden;
       const cur = getState();
-      if (cur.wpEnabled && cur.wpMode === 'video' && vid.getAttribute('data-src')) {
+      if (cur.wpEnabled && (cur.followSystem || cur.wpMode === 'video') && vid.getAttribute('data-src')) {
         vid.play().catch(() => {});
       }
     }

@@ -14,7 +14,6 @@ window.__AGY_LAZY_BOOT__ = function(ctx, forceReplay = false) {
     if (!forceReplay && (!st.bootIntro || window.__AGY_BOOT_PLAYED__)) {
       return;
     }
-    window.__AGY_BOOT_PLAYED__ = true;
     teardownBootOverlay();
 
     const starfieldUrl = sanitizeCssUrl(resolveMediaUrl(BOOT_ASSETS.starfieldBg || 'assets/starfield-boot-bg.jpg'));
@@ -368,6 +367,7 @@ window.__AGY_LAZY_BOOT__ = function(ctx, forceReplay = false) {
       </footer>
     `;
     document.body.appendChild(overlay);
+    window.__AGY_BOOT_PLAYED__ = true;
 
     const splashSheen = document.getElementById('agy-splash-sheen');
     const hudScanline = document.getElementById('agy-hud-scanline');
@@ -501,8 +501,7 @@ window.__AGY_LAZY_BOOT__ = function(ctx, forceReplay = false) {
       startHexStream(false);
       window.__AGY_BOOT_FINISHED__ = true;
       if (instant) {
-        stopBootAudio();
-        overlay.classList.add('done', 'instant');
+        teardownBootOverlay();
         scheduleRevealWhenReady(false);
         return;
       }

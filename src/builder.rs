@@ -334,7 +334,8 @@ mod tests {
                 "Gemini-chan Live",
                 "Furina Live",
                 "WLOP Cosmic",
-                "Midnight Obsidian"
+                "Midnight Obsidian",
+                "Kyoto Matcha Light"
             ]
         );
         assert!(
@@ -373,7 +374,7 @@ mod tests {
         assert!(compiled.contains("assets/voice/tawa_voice1.mp3"));
 
         let summaries = list_themes(&paths.themes_json).unwrap();
-        assert_eq!(summaries.len(), 4);
+        assert_eq!(summaries.len(), 5);
     }
 
     #[test]

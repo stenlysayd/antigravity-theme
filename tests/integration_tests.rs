@@ -110,6 +110,7 @@ fn cli_help_version_and_themes_list() {
         "Furina Live",
         "WLOP Cosmic",
         "Midnight Obsidian",
+        "Kyoto Matcha Light",
     ] {
         assert!(
             themes_text.contains(expected),
