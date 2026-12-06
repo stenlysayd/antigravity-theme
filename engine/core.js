@@ -69,7 +69,7 @@
   const STORAGE_TAWA_GREETING = 'agy_tawa_greeting_v3';
   const GREETING_RX = /^(?:Hey\s+[^,]{1,40},\s+what\s+should\s+we\s+build\s+today\??|Good\s+to\s+see\s+you,\s+[^.]{1,40}\.\s+What'?s\s+next\??|What\s+(?:should|are)\s+we\s+build(?:ing)?\s+today\??|Welcome\s+back[,.!\s]+[^.!?]{0,40}(?:[.!?]\s*(?:Where\s+should\s+we\s+pick\s+up|What'?s\s+next|What\s+should\s+we\s+build)[^.!?]{0,40}[.!?]?)?|Where\s+should\s+we\s+pick\s+up\??|Ready\s+(?:to\s+build|when\s+you\s+are)[,.!\s]*.*)$/i;
 
-  // Sapaan bawaan berbahasa Indonesia — dipakai hanya saat pengguna belum
+  // Sapaan bawaan berbahasa Indonesia â€” dipakai hanya saat pengguna belum
   // menyimpan daftar sapaan sendiri di Studio Tema Kustom.
   const DEFAULT_GREETINGS_ID = [
     'Halo Sensei, mari mulai membangun!',
@@ -1683,7 +1683,7 @@
       /* High-contrast pill badges for top composer bar (adaptive light/dark theme) */
       .surface-composer [data-testid="project-selector-trigger"],
       .surface-composer [data-testid="branch-pill-trigger"],
-      .surface-composer [aria-label="Select Environment"],
+      .surface-composer :is([data-testid="location-selector-trigger"], [aria-label="Select Environment"]),
       .surface-composer > :not(.surface-composer-card) [data-testid="input-box-bottom-toolbar"] button,
       .surface-composer > :not(.surface-composer-card) [data-testid="input-box-bottom-toolbar"] [role="button"] {
         background: ${pillBg} !important;
@@ -1696,7 +1696,7 @@
         transition: background-color 0.15s ease, border-color 0.15s ease !important;
       }
       .surface-composer [data-testid="branch-pill-trigger"],
-      .surface-composer [aria-label="Select Environment"],
+      .surface-composer :is([data-testid="location-selector-trigger"], [aria-label="Select Environment"]),
       .surface-composer > :not(.surface-composer-card) [data-testid="input-box-bottom-toolbar"] button:not([data-testid="project-selector-trigger"]),
       .surface-composer > :not(.surface-composer-card) [data-testid="input-box-bottom-toolbar"] [role="button"]:not([data-testid="project-selector-trigger"]) {
         padding-left: 8px !important;
@@ -1705,7 +1705,7 @@
       }
       .surface-composer [data-testid="project-selector-trigger"]:hover,
       .surface-composer [data-testid="branch-pill-trigger"]:hover,
-      .surface-composer [aria-label="Select Environment"]:hover,
+      .surface-composer :is([data-testid="location-selector-trigger"], [aria-label="Select Environment"]):hover,
       .surface-composer > :not(.surface-composer-card) [data-testid="input-box-bottom-toolbar"] button:hover,
       .surface-composer > :not(.surface-composer-card) [data-testid="input-box-bottom-toolbar"] [role="button"]:hover {
         background: ${pillHoverBg} !important;
@@ -1714,7 +1714,7 @@
       }
       .surface-composer [data-testid="project-selector-trigger"] *,
       .surface-composer [data-testid="branch-pill-trigger"] *,
-      .surface-composer [aria-label="Select Environment"] *,
+      .surface-composer :is([data-testid="location-selector-trigger"], [aria-label="Select Environment"]) *,
       .surface-composer > :not(.surface-composer-card) [data-testid="input-box-bottom-toolbar"] button *,
       .surface-composer > :not(.surface-composer-card) [data-testid="input-box-bottom-toolbar"] [role="button"] * {
         color: ${pillText} !important;
@@ -1941,36 +1941,35 @@
     if (document.getElementById('agy-custom-theme-sidebar-btn')) return;
 
     const navRoot = document.querySelector('[data-testid="sidebar-navigation-items"]');
-    let customSpan = null;
-    if (navRoot) {
-      customSpan = Array.from(navRoot.querySelectorAll('span')).find(s => s.textContent?.trim() === 'Customizations') || null;
+    // Plugins is wrapped in its own flex row. Keep the theme button a
+    // sibling of that row, independent of the label and the active route.
+    let parent = navRoot;
+    let before = null;
+    if (!parent) {
+      // Older builds have no navigation container.
+      const anchor = document.querySelector('.bg-sidebar [data-testid="plugins-button"], .bg-sidebar a[href="/customizations"]')
+        || Array.from(document.querySelectorAll('.bg-sidebar span')).find(
+          el => ['Customizations', 'Plugins'].includes(el.textContent?.trim())
+        );
+      const row = anchor?.closest('a, button, [role="button"], .group\\/headerbtn') || anchor?.parentElement;
+      if (!row?.parentElement) return;
+      const wrapper = row.parentElement.classList.contains('group/plugin-row') ? row.parentElement : row;
+      parent = wrapper.parentElement;
+      before = wrapper.nextSibling;
+      if (!parent) return;
     }
-    if (!customSpan) {
-      const sidebars = document.querySelectorAll('.bg-sidebar');
-      for (let i = 0; i < sidebars.length; i++) {
-        const found = Array.from(sidebars[i].querySelectorAll('span')).find(s => s.textContent?.trim() === 'Customizations');
-        if (found) {
-          customSpan = found;
-          break;
-        }
-      }
-    }
-    if (!customSpan) return;
-
-    const row = customSpan.closest('a, button, div[role="button"], .group\\/headerbtn') || customSpan.parentElement;
-    if (!row || !row.parentNode) return;
 
     const btn = document.createElement('button');
     btn.id = 'agy-custom-theme-sidebar-btn';
     btn.type = 'button';
-    btn.className = 'w-full flex items-center gap-2.5 px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground rounded-lg transition-colors cursor-pointer select-none';
+    btn.className = 'agy-button agy-button-custom w-full inline-flex items-center justify-start gap-2 px-2.5 py-1.5 font-normal text-foreground bg-transparent hover:bg-sidebar-muted rounded-lg transition-colors cursor-pointer select-none';
     btn.style.cssText = 'text-align: left;';
     btn.innerHTML = `
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
       <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Tema Kustom</span>
     `;
 
-    row.parentNode.insertBefore(btn, row.nextSibling);
+    parent.insertBefore(btn, before);
 
     btn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -2315,6 +2314,11 @@
   }
 
   function scheduleTick(mutations) {
+    // Hidden Electron windows suspend animation frames during sidebar remounts.
+    if (!document.getElementById('agy-custom-theme-sidebar-btn') &&
+        document.querySelector('[data-testid="sidebar-navigation-items"]')) {
+      injectMainSidebarButton();
+    }
     const attrChanged = Array.isArray(mutations) && mutations.some((m) => m.type === 'attributes');
     if (attrChanged) {
       window.__AGY_FORCE_METRICS__ = true;

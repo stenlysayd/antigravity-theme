@@ -35,7 +35,7 @@ pub const INSPECT_EXPR: &str = r#"(() => {
     const shellEl = document.querySelector('.agy-shell');
     const mainGrid = document.querySelector('div.flex.h-full.flex-col.overflow-hidden.relative > div.flex.flex-1.flex-row.overflow-hidden.relative');
     const projPill = document.querySelector('[data-testid="project-selector-trigger"]');
-    const envPill = document.querySelector('[aria-label="Select Environment"]');
+    const envPill = document.querySelector('[data-testid="location-selector-trigger"], [aria-label="Select Environment"]');
     const scrollers = Array.from(document.querySelectorAll('.overflow-y-auto, [data-main-content-body], [data-side-panel-body]'));
     const liveBlurScrollers = scrollers.filter((el) => /blur\(/i.test(getComputedStyle(el).backdropFilter || ''));
     const shellBackdrop = shellEl ? (getComputedStyle(shellEl).backdropFilter || 'none') : 'none';
