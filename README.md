@@ -1,5 +1,7 @@
 # Antigravity Theme · Edisi Indonesia
 
+[![Pengujian Windows](https://github.com/stenlysayd/antigravity-theme/actions/workflows/windows.yml/badge.svg)](https://github.com/stenlysayd/antigravity-theme/actions/workflows/windows.yml)
+
 Ubah tampilan Antigravity Desktop lewat **Tema Kustom** di sidebar. Pilih latar animasi, atur warna dan gaya kotak input, lalu sesuaikan sapaan, avatar, animasi pembuka, dan suara saat tugas selesai. Studio tema dan menu pemasangan Windows tersedia dalam bahasa Indonesia. Bahasa aplikasi utama tetap mengikuti Antigravity.
 
 **[Unduh paket Windows x64](https://github.com/stenlysayd/antigravity-theme/releases/latest/download/Antigravity-Theme-Windows-x64.zip)** · [Semua rilis](https://github.com/stenlysayd/antigravity-theme/releases) · [Pasang dari kode sumber](#pasang-dari-kode-sumber) · [Hapus pemasangan](#hapus-pemasangan)
@@ -75,7 +77,7 @@ Dukungan skrip berasal dari proyek asal dan belum diuji untuk rilis ini. Pasang 
 
 ## Memperbarui
 
-Cadangkan konfigurasi dan media pribadi. Untuk paket ZIP, jalankan menu **8** dari folder lama, ekstrak rilis baru ke folder tersendiri, salin kembali konfigurasi dan media pribadi, lalu ulangi pemasangan. Untuk checkout Git yang bersih, jalankan `.\agy-theme.bat stop`, `git pull --ff-only`, `cargo build --release --locked`, lalu `.\agy-theme.bat install`. Buka ulang aplikasi dan periksa menu **4**.
+Cadangkan konfigurasi dan media pribadi. Untuk paket ZIP, jalankan menu **8** dari folder lama, ekstrak rilis baru ke folder tersendiri, salin kembali konfigurasi dan media pribadi, lalu ulangi pemasangan. Untuk checkout Git yang bersih, jalankan `.\agy-theme.bat stop`, `git pull --ff-only`, `cargo build --release --locked`, lalu `.\agy-theme.bat build` dan `.\agy-theme.bat install`. Buka ulang aplikasi dan periksa menu **4**.
 
 ## Hapus pemasangan
 
@@ -83,9 +85,12 @@ Cadangkan konfigurasi dan media pribadi. Untuk paket ZIP, jalankan menu **8** da
 2. Tutup Antigravity. Periksa shortcut Desktop, Start Menu dan taskbar yang digunakan. Hapus **hanya** argumen `--remote-debugging-port=0` yang ditambahkan untuk mod dari bagian **Target**. Pencopot tidak menghapus argumen ini otomatis. Pertahankan argumen lain yang sudah ada sebelumnya.
 3. Buka kembali aplikasi dan pastikan tampilan bawaan kembali. Setelah mencadangkan konfigurasi dan media yang ingin disimpan, folder mod boleh dihapus.
 
+## Cakupan pengujian
+
+GitHub Actions menguji kode sumber dan ZIP Windows edisi 1.0.0-id.1 di mesin sementara. Pengujian memeriksa pembuatan skrip tema, perubahan shortcut contoh, startup, proses daemon, dan pencopotan. Untuk memeriksa tampilan pada versi Antigravity yang kamu gunakan, jalankan menu **4** dan buka Studio dari sidebar.
+
 ## Kredit
 
 Edisi Indonesia oleh [stenlysayd](https://github.com/stenlysayd), berdasarkan [Antigravity Custom Theme Mod — Tawa Rust Edition](https://github.com/furinamikuvn/antigravity-custom-theme-mod) oleh kontributor proyek asal. Terjemahan mencakup Studio, sapaan bawaan, layar pembuka, deskripsi preset dan menu Windows. Sebagian keluaran diagnostik masih berbahasa Inggris.
 
 Kode mengikuti [lisensi MIT](LICENSE). Kredit karya visual, audio dan font tetap milik kreator masing-masing. Lihat [struktur preset](references/theme-schema.md) untuk pengembangan tema.
-

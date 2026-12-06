@@ -1,0 +1,71 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [source, release-id-1]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test and compile current source
+        if: matrix.package == 'source'
+        run: |
+          cargo test --locked
+          if ($LASTEXITCODE) { throw 'Rust tests failed' }
+          cargo build --release --locked
+      - name: Download and verify the published Windows package
+        if: matrix.package == 'release-id-1'
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'theme.zip'
+          Invoke-WebRequest 'https://github.com/stenlysayd/antigravity-theme/releases/download/v1.0.0-id.1/Antigravity-Theme-Windows-x64.zip' -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne '704fac61e0dc97132ed48f50b0d0a9ec60820dd06b530b593f6e6525db9a83fb') { throw 'Unexpected release checksum' }
+          $root = Join-Path $env:RUNNER_TEMP 'Theme package'
+          Expand-Archive $zip $root
+          "PACKAGE_ROOT=$root" >> $env:GITHUB_ENV
+      - name: Exercise installation on a disposable Windows runner
+        run: |
+          if ($env:PACKAGE_ROOT) { Set-Location $env:PACKAGE_ROOT }
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+          if (Get-Command cargo -ErrorAction SilentlyContinue) { throw 'Cargo must be absent from PATH' }
+          $desktop = [Environment]::GetFolderPath('DesktopDirectory')
+          $link = Join-Path $desktop 'Theme test.lnk'
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($link)
+          # Only the shortcut is exercised. No Antigravity executable is launched.
+          $shortcut.TargetPath = Join-Path $env:RUNNER_TEMP 'Antigravity.exe'
+          $shortcut.Arguments = '--existing-option'
+          $shortcut.Save()
+          $startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'AntigravityCustomTheme.lnk'
+          function HasStartup {
+            (Test-Path $startup) -or [bool](Get-ScheduledTask -TaskName AntigravityCustomTheme -ErrorAction SilentlyContinue)
+          }
+          function Theme($command) {
+            & .\agy-theme.bat $command
+            if ($LASTEXITCODE) { throw "Failed command $command" }
+          }
+          Theme themes
+          try {
+            Theme install
+            Theme status
+            if (!(Test-Path dist/theme_payload.js)) { throw 'Missing payload' }
+            if (!(HasStartup)) { throw 'No startup registration' }
+            if ($shell.CreateShortcut($link).Arguments -ne '--existing-option --remote-debugging-port=0') { throw 'Shortcut arguments changed unexpectedly' }
+            $daemonId = [int](Get-Content daemon.pid -Raw)
+            if ((Get-Process -Id $daemonId -ErrorAction Stop).ProcessName -ne 'agy-theme-daemon') { throw 'Wrong daemon' }
+          } finally {
+            Theme uninstall
+          }
+          if (HasStartup) { throw 'Startup still registered' }
+          if (Get-Process -Id $daemonId -ErrorAction SilentlyContinue) { throw 'Daemon still running' }
+          Theme status
