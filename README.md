@@ -6,7 +6,7 @@ Ubah tampilan Antigravity Desktop lewat **Tema Kustom** di sidebar. Pilih latar 
 
 **[Unduh paket Windows x64](https://github.com/stenlysayd/antigravity-theme/releases/latest/download/Antigravity-Theme-Windows-x64.zip)** · [Semua rilis](https://github.com/stenlysayd/antigravity-theme/releases) · [Pasang dari kode sumber](#pasang-dari-kode-sumber) · [Hapus pemasangan](#hapus-pemasangan)
 
-Empat tema bawaan tersedia, yaitu **Gemini-chan Live**, **Furina Live**, **WLOP Cosmic**, dan **Midnight Obsidian**.
+Lima tema bawaan tersedia, yaitu **Gemini-chan Live**, **Furina Live**, **WLOP Cosmic**, **Midnight Obsidian**, dan **Kyoto Matcha Light**.
 
 ![Demo dari proyek asal. Bahasa dan tampilan dapat berbeda pada edisi Indonesia.](docs/demo.webp)
 
@@ -25,10 +25,16 @@ Empat tema bawaan tersedia, yaitu **Gemini-chan Live**, **Furina Live**, **WLOP 
 3. Buka folder hasil ekstraksi. Pastikan ada `agy-theme.bat`, folder `engine`, `themes`, serta dua program di `target\release`. Jalankan **agy-theme.bat** dengan akun Windows biasa.
 4. Ketik **1**, tekan **Enter**, dan baca hasilnya. Pemasang menyiapkan tema, menambahkan `--remote-debugging-port=0` ke shortcut pengguna yang mengarah ke `Antigravity.exe`, lalu menjalankan daemon. Saat masuk Windows berikutnya, Task Scheduler menjalankan tugas `AntigravityCustomTheme`. Jika pendaftaran tugas gagal, pemasang mencoba shortcut Startup.
 5. Buka kembali Antigravity **melalui shortcut yang sudah diperbarui**. Buka proyek dan masuk ke halaman percakapan. Tunggu beberapa detik.
-6. Klik **Tema Kustom** di sidebar untuk membuka Studio. Pilih preset, misalnya **Gemini-chan Live**, lalu periksa latarnya. Untuk mengganti sapaan, ubah daftar sapaan dan klik **Simpan Sapaan**.
+6. Klik **Tema Kustom** di sidebar, tepat di bawah **Plugins** pada UI terbaru, untuk membuka Studio. Pilih preset, misalnya **Gemini-chan Live**, lalu periksa latarnya. Untuk mengganti sapaan, ubah daftar sapaan dan klik **Simpan Sapaan**.
 7. Kembali ke menu pemasang. Pilih **3** untuk melihat status daemon dan **4** untuk memeriksa aplikasi. Cari `[verify] PASS`, `themeActive: true` dan nama preset pada `activeTheme`. Tombol sidebar bisa tidak terdeteksi di halaman pengaturan. Periksa juga dari halaman percakapan. Pilih **0** untuk menutup menu. Daemon tetap berjalan.
 
 Jangan memindahkan folder sesudah pemasangan karena startup mengacu ke lokasinya. Jika perlu pindah, hapus pemasangan dahulu lalu pasang lagi dari lokasi baru.
+
+## Tampilan Percakapan
+
+Buka **Tema Kustom → Tampilan Percakapan**. Pilih **Lembut**, **Kartu**, atau **Transparan** pada **Latar jawaban**. Font jawaban dan font kode punya pengaturan terpisah. Panel Review mengikuti aksen tema dan memberi warna terpisah pada baris diff yang ditambah atau dihapus.
+
+Centang **Ikuti tema sistem** untuk berpindah antara preset terang dan gelap. Pasangan awalnya **Kyoto Matcha Light** dan **Midnight Obsidian**. Pilih pasanganmu sendiri lewat dua daftar preset. Memilih preset secara manual, termasuk lewat **Preset berikutnya**, mematikan mode Ikuti Sistem.
 
 ## Perintah PowerShell
 
@@ -87,7 +93,7 @@ Cadangkan konfigurasi dan media pribadi. Untuk paket ZIP, jalankan menu **8** da
 
 ## Cakupan pengujian
 
-GitHub Actions menguji kode sumber dan ZIP Windows edisi 1.0.0-id.1 di mesin sementara. Pengujian memeriksa pembuatan skrip tema, perubahan shortcut contoh, startup, proses daemon, dan pencopotan. Untuk memeriksa tampilan pada versi Antigravity yang kamu gunakan, jalankan menu **4** dan buka Studio dari sidebar.
+GitHub Actions menguji kode sumber dan ZIP Windows dari rilis terbaru di mesin sementara. Pengujian memeriksa pembuatan skrip tema, perubahan shortcut contoh, startup, proses daemon, dan pencopotan. Untuk memeriksa tampilan pada versi Antigravity yang kamu gunakan, jalankan menu **4** dan buka Studio dari sidebar.
 
 ## Kredit
 
